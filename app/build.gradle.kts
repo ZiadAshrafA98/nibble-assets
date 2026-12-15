@@ -13,6 +13,15 @@ android {
         versionCode = 2
         versionName = "1.1"
     }
+    // One fixed debug key, so each new build installs over the last one.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("nibble-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
