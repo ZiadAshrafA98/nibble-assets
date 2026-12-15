@@ -1,8 +1,13 @@
 <resources>
-    <color name="ground">#1B2431</color>
-    <color name="grass">#2C3E33</color>
-    <color name="ink">#F3ECE2</color>
-    <color name="soft">#B9AFA3</color>
-    <color name="key">#2A3646</color>
-    <color name="track">#2A3646</color>
+    <color name="ground">#1F1B24</color>
+    <color name="floor">#332A2A</color>
+    <color name="ink">#F5EDE3</color>
+    <color name="soft">#C2B4A6</color>
+    <color name="key">#2D2833</color>
+    <color name="keyLine">#3E3745</color>
+    <color name="keyPressed">#3A3442</color>
+    <color name="hot">#4A3826</color>
+    <color name="hotLine">#E8964A</color>
+    <color name="hotPressed">#5A4430</color>
+    <color name="track">#3A3442</color>
 </resources>

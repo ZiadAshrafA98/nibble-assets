@@ -14,7 +14,8 @@ object Pet {
     val NEEDS = listOf("food", "water", "love")
     private val HOURS = mapOf("food" to 3.0, "water" to 2.5, "love" to 4.0)
 
-    data class View(val word: String, val anim: String, val levels: Map<String, Double>, val asleep: Boolean)
+    /** What the widget shows: the mood, a short line, the loop to play, and which care button to light. */
+    data class View(val word: String, val hint: String, val anim: String, val levels: Map<String, Double>, val asleep: Boolean, val need: String?)
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -64,15 +65,19 @@ object Pet {
         val fresh = now - p.getLong("said_at", 0L) < REACT_MS
         val asleep = isAsleep(ctx)
         val low = levels.minByOrNull { it.value }!!
+        val need = if (!asleep && low.value < 2.5) low.key else null
+        val wants = mapOf("food" to "Wants a fish", "water" to "Wants some milk", "love" to "Wants a cuddle")
+        val could = mapOf("food" to "Could use a fish", "water" to "Could use some milk", "love" to "Could use a cuddle")
         return when {
-            asleep -> View("Asleep", "sleep", levels, true)
-            fresh && said == "food" -> View("Yum!", "eat", levels, false)
-            fresh && said == "water" -> View("Slurp!", "drink", levels, false)
-            fresh && said == "love" -> View("Purr...", "love", levels, false)
-            fresh && said == "wake" -> View("Morning!", "happy", levels, false)
-            low.value < 1.0 -> View(mapOf("food" to "Hungry", "water" to "Thirsty", "love" to "Lonely").getValue(low.key), "hungry", levels, false)
-            low.value >= 3.0 -> View("Happy", "happy", levels, false)
-            else -> View("Content", "idle", levels, false)
+            asleep -> View("Asleep", "Napping in its box", "sleep", levels, true, null)
+            fresh && said == "food" -> View("Yum!", "Munching a fish", "eat", levels, false, null)
+            fresh && said == "water" -> View("Slurp!", "Lapping up milk", "drink", levels, false, null)
+            fresh && said == "love" -> View("Purr...", "Loves the attention", "love", levels, false, null)
+            fresh && said == "wake" -> View("Morning!", "Stretching awake", "happy", levels, false, need)
+            low.value < 1.0 -> View(mapOf("food" to "Hungry", "water" to "Thirsty", "love" to "Lonely").getValue(low.key), wants.getValue(low.key), "hungry", levels, false, need)
+            low.value >= 3.0 -> View("Happy", "Cozy in its box", "happy", levels, false, null)
+            need != null -> View("Content", could.getValue(need), "idle", levels, false, need)
+            else -> View("Content", "Cozy in its box", "idle", levels, false, null)
         }
     }
 }

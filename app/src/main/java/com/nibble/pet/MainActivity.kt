@@ -20,7 +20,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(pad, pad, pad, pad)
-            setBackgroundColor(Color.parseColor("#E6F4D7"))
+            setBackgroundColor(Color.parseColor("#FFF6E8"))
         }
         box.addView(ImageView(this).apply {
             setImageResource(R.drawable.nib_happy_1)
@@ -28,7 +28,7 @@ class MainActivity : Activity() {
             contentDescription = "Nibble the cat"
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         box.addView(TextView(this).apply {
-            text = "Nibble lives on your home screen. Long-press the home screen, open Widgets, and add Nibble. Or tap the button."
+            text = "Nibble the cat lives in a box on your home screen. Long-press the home screen, open Widgets, and add Nibble. Or tap the button."
             textSize = 16f
             setTextColor(Color.parseColor("#3A2A1E"))
             gravity = Gravity.CENTER

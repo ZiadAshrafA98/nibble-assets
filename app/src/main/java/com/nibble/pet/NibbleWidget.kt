@@ -62,6 +62,7 @@ class NibbleWidget : AppWidgetProvider() {
             val v = Pet.view(ctx)
             val rv = RemoteViews(ctx.packageName, R.layout.widget)
             rv.setTextViewText(R.id.mood, v.word)
+            rv.setTextViewText(R.id.hint, v.hint)
 
             rv.removeAllViews(R.id.flipper)
             for (t in 0 until 4) {
@@ -80,12 +81,21 @@ class NibbleWidget : AppWidgetProvider() {
             val h = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 250)
             rv.setViewVisibility(R.id.bars, if (h in 1..199) View.GONE else View.VISIBLE)
 
-            rv.setImageViewResource(R.id.bSleep, if (v.asleep) R.drawable.ic_sun else R.drawable.ic_moon)
-            rv.setContentDescription(R.id.bSleep, if (v.asleep) "Wake up" else "Sleep")
-            rv.setOnClickPendingIntent(R.id.bFeed, pending(ctx, FEED, 1))
-            rv.setOnClickPendingIntent(R.id.bWater, pending(ctx, WATER, 2))
-            rv.setOnClickPendingIntent(R.id.bPet, pending(ctx, PET, 3))
-            rv.setOnClickPendingIntent(R.id.bSleep, pending(ctx, SLEEP, 4))
+            // Care buttons: the one Nibble needs most is lit; the sleep button turns into Wake at night.
+            val w = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
+            val labels = if (w in 1..229) View.GONE else View.VISIBLE
+            val keys = listOf(Triple(R.id.kFeed, R.id.tFeed, "food"), Triple(R.id.kWater, R.id.tWater, "water"), Triple(R.id.kPet, R.id.tPet, "love"), Triple(R.id.kSleep, R.id.tSleep, "sleep"))
+            for ((key, label, need) in keys) {
+                rv.setInt(key, "setBackgroundResource", if (need == v.need) R.drawable.key_hot else R.drawable.key)
+                rv.setViewVisibility(label, labels)
+            }
+            rv.setImageViewResource(R.id.iSleep, if (v.asleep) R.drawable.ic_sun else R.drawable.ic_moon)
+            rv.setTextViewText(R.id.tSleep, if (v.asleep) "Wake" else "Sleep")
+            rv.setContentDescription(R.id.kSleep, if (v.asleep) "Wake up" else "Sleep")
+            rv.setOnClickPendingIntent(R.id.kFeed, pending(ctx, FEED, 1))
+            rv.setOnClickPendingIntent(R.id.kWater, pending(ctx, WATER, 2))
+            rv.setOnClickPendingIntent(R.id.kPet, pending(ctx, PET, 3))
+            rv.setOnClickPendingIntent(R.id.kSleep, pending(ctx, SLEEP, 4))
             mgr.updateAppWidget(id, rv)
         }
     }

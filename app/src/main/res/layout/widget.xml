@@ -12,24 +12,11 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical">
-        <TextView
-            android:id="@+id/mood"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="@color/ink"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:text="Happy" />
-        <TextView
-            android:id="@+id/name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/soft"
-            android:textSize="13sp"
-            android:text="Nibble" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/mood" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:text="Happy" />
+            <TextView android:id="@+id/hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/soft" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:text="Cozy in its box" />
+        </LinearLayout>
+        <TextView android:id="@+id/name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top" android:textColor="@color/soft" android:textSize="13sp" android:text="Nibble" />
     </LinearLayout>
 
     <FrameLayout
@@ -38,9 +25,9 @@
         android:layout_weight="1">
         <ImageView
             android:layout_width="match_parent"
-            android:layout_height="14dp"
+            android:layout_height="18dp"
             android:layout_gravity="bottom"
-            android:layout_marginBottom="4dp"
+            android:layout_marginBottom="2dp"
             android:src="@drawable/grass"
             android:scaleType="fitXY"
             android:importantForAccessibility="no" />
@@ -60,15 +47,15 @@
         android:paddingTop="6dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingBottom="4dp">
             <ImageView android:layout_width="16dp" android:layout_height="12dp" android:src="@drawable/ic_fish" android:importantForAccessibility="no" />
-            <ProgressBar android:id="@+id/barFood" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="0dp" android:layout_height="8dp" android:layout_weight="1" android:layout_marginStart="8dp" android:max="100" android:progressDrawable="@drawable/bar_food" />
+            <ProgressBar android:id="@+id/barFood" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="0dp" android:layout_height="10dp" android:layout_weight="1" android:layout_marginStart="8dp" android:max="100" android:progressDrawable="@drawable/bar_food" />
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingBottom="4dp">
             <ImageView android:layout_width="16dp" android:layout_height="12dp" android:src="@drawable/ic_drop" android:scaleType="fitCenter" android:importantForAccessibility="no" />
-            <ProgressBar android:id="@+id/barWater" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="0dp" android:layout_height="8dp" android:layout_weight="1" android:layout_marginStart="8dp" android:max="100" android:progressDrawable="@drawable/bar_water" />
+            <ProgressBar android:id="@+id/barWater" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="0dp" android:layout_height="10dp" android:layout_weight="1" android:layout_marginStart="8dp" android:max="100" android:progressDrawable="@drawable/bar_water" />
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
             <ImageView android:layout_width="16dp" android:layout_height="12dp" android:src="@drawable/ic_heart" android:scaleType="fitCenter" android:importantForAccessibility="no" />
-            <ProgressBar android:id="@+id/barLove" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="0dp" android:layout_height="8dp" android:layout_weight="1" android:layout_marginStart="8dp" android:max="100" android:progressDrawable="@drawable/bar_love" />
+            <ProgressBar android:id="@+id/barLove" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="0dp" android:layout_height="10dp" android:layout_weight="1" android:layout_marginStart="8dp" android:max="100" android:progressDrawable="@drawable/bar_love" />
         </LinearLayout>
     </LinearLayout>
 
@@ -77,9 +64,21 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingTop="8dp">
-        <ImageView android:id="@+id/bFeed" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:padding="11dp" android:background="@drawable/key" android:src="@drawable/ic_fish" android:scaleType="fitCenter" android:contentDescription="Feed" />
-        <ImageView android:id="@+id/bWater" android:layout_marginStart="8dp" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:padding="11dp" android:background="@drawable/key" android:src="@drawable/ic_drop" android:scaleType="fitCenter" android:contentDescription="Give milk" />
-        <ImageView android:id="@+id/bPet" android:layout_marginStart="8dp" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:padding="11dp" android:background="@drawable/key" android:src="@drawable/ic_heart" android:scaleType="fitCenter" android:contentDescription="Pet" />
-        <ImageView android:id="@+id/bSleep" android:layout_marginStart="8dp" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:padding="11dp" android:background="@drawable/key" android:src="@drawable/ic_moon" android:scaleType="fitCenter" android:contentDescription="Sleep" />
+        <LinearLayout android:id="@+id/kFeed" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:background="@drawable/key" android:contentDescription="Fish">
+            <ImageView android:id="@+id/iFeed" android:layout_width="24dp" android:layout_height="18dp" android:src="@drawable/ic_fish" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/tFeed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/ink" android:textSize="12sp" android:text="Fish" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/kWater" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/key" android:contentDescription="Milk">
+            <ImageView android:id="@+id/iWater" android:layout_width="24dp" android:layout_height="18dp" android:src="@drawable/ic_drop" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/tWater" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/ink" android:textSize="12sp" android:text="Milk" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/kPet" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/key" android:contentDescription="Pet">
+            <ImageView android:id="@+id/iPet" android:layout_width="24dp" android:layout_height="18dp" android:src="@drawable/ic_heart" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/tPet" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/ink" android:textSize="12sp" android:text="Pet" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/kSleep" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/key" android:contentDescription="Sleep">
+            <ImageView android:id="@+id/iSleep" android:layout_width="24dp" android:layout_height="18dp" android:src="@drawable/ic_moon" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/tSleep" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/ink" android:textSize="12sp" android:text="Sleep" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>
