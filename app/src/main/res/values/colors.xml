@@ -1,0 +1,8 @@
+<resources>
+    <color name="ground">#E6F4D7</color>
+    <color name="grass">#B9DE98</color>
+    <color name="ink">#3A2A1E</color>
+    <color name="soft">#6B5A4A</color>
+    <color name="key">#FFFFFF</color>
+    <color name="track">#D3E9BF</color>
+</resources>
