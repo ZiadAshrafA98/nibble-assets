@@ -48,7 +48,9 @@ class NibbleWidget : AppWidgetProvider() {
         const val PET = "com.nibble.pet.PET"
         const val SLEEP = "com.nibble.pet.SLEEP"
         const val PLAY = "com.nibble.pet.PLAY"
-        private val PACE = mapOf("idle" to 145, "happy" to 129, "hungry" to 154, "thirsty" to 154, "lonely" to 154, "bored" to 158, "eat" to 129, "drink" to 129, "love" to 141, "play" to 154, "groom" to 145, "curious" to 125, "yawn" to 133, "sleep" to 145, "nap" to 145, "stretch" to 100, "walk" to 116)
+        // Each loop: the order its frames play in (repeats cost no memory) and the time per frame.
+        private val SEQ = mapOf("idle" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "happy" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "hungry" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "thirsty" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "lonely" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "bored" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "eat" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "drink" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "love" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "play" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10), "groom" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "curious" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "yawn" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "sleep" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10), "nap" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10), "stretch" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1))
+        private val PACE = mapOf("idle" to 105, "happy" to 95, "hungry" to 150, "thirsty" to 150, "lonely" to 150, "bored" to 150, "eat" to 110, "drink" to 110, "love" to 140, "play" to 150, "groom" to 105, "curious" to 110, "yawn" to 130, "sleep" to 200, "nap" to 200, "stretch" to 100)
         const val SETTLE = "com.nibble.pet.SETTLE"
 
         fun refreshAll(ctx: Context) {
@@ -73,9 +75,10 @@ class NibbleWidget : AppWidgetProvider() {
             rv.setTextViewText(R.id.hint, v.hint)
 
             rv.removeAllViews(R.id.flipper)
-            for (t in 0 until 20) {
+            val seq = SEQ[v.anim] ?: intArrayOf(0)
+            for (t in seq) {
                 val res = ctx.resources.getIdentifier("nib_${v.anim}_$t", "drawable", ctx.packageName)
-                if (res == 0) break
+                if (res == 0) continue
                 val frame = RemoteViews(ctx.packageName, R.layout.frame)
                 frame.setImageViewResource(R.id.img, res)
                 frame.setContentDescription(R.id.img, "Nibble the cat, ${v.word}")

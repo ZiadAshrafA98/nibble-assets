@@ -16,13 +16,13 @@
         <ViewFlipper android:id="@+id/flipper" android:layout_width="match_parent" android:layout_height="match_parent" android:autoStart="true" android:flipInterval="140" />
         <!-- Tap zones over the room, split like the picture: window and bowl, the cat, the yarn, the milk. -->
         <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal">
-            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="55" android:orientation="vertical">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="100" android:orientation="vertical">
             <FrameLayout android:id="@+id/zWindow" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="@drawable/zone" android:contentDescription="Window: sleep or wake" />
             <FrameLayout android:id="@+id/zBowl" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="@drawable/zone" android:contentDescription="Food bowl: feed a fish" />
             </LinearLayout>
-            <FrameLayout android:id="@+id/zCat" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="45" android:background="@drawable/zone" android:contentDescription="Nibble: pet" />
-            <FrameLayout android:id="@+id/zYarn" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20" android:background="@drawable/zone" android:contentDescription="Yarn: play" />
-            <FrameLayout android:id="@+id/zMilk" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" android:background="@drawable/zone" android:contentDescription="Milk saucer: pour milk" />
+            <FrameLayout android:id="@+id/zCat" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="115" android:background="@drawable/zone" android:contentDescription="Nibble: pet" />
+            <FrameLayout android:id="@+id/zYarn" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="35" android:background="@drawable/zone" android:contentDescription="Yarn: play" />
+            <FrameLayout android:id="@+id/zMilk" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="70" android:background="@drawable/zone" android:contentDescription="Milk saucer: pour milk" />
         </LinearLayout>
     </FrameLayout>
 
