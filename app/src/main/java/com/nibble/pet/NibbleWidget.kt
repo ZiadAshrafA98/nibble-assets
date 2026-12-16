@@ -72,9 +72,10 @@ class NibbleWidget : AppWidgetProvider() {
             rv.setTextViewText(R.id.hint, v.hint)
 
             rv.removeAllViews(R.id.flipper)
-            for (t in 0 until 8) {
-                val frame = RemoteViews(ctx.packageName, R.layout.frame)
+            for (t in 0 until 16) {
                 val res = ctx.resources.getIdentifier("nib_${v.anim}_$t", "drawable", ctx.packageName)
+                if (res == 0) break
+                val frame = RemoteViews(ctx.packageName, R.layout.frame)
                 frame.setImageViewResource(R.id.img, res)
                 frame.setContentDescription(R.id.img, "Nibble the cat, ${v.word}")
                 rv.addView(R.id.flipper, frame)

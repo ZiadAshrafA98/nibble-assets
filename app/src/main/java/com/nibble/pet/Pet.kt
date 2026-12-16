@@ -67,14 +67,14 @@ object Pet {
             "love" to "Tap Nibble for a cuddle", "fun" to "Tap the yarn to play")
         fun v(word: String, hint: String, anim: String) = View(word, hint, anim, levels, asleep)
         // A content cat does different small things through the day.
-        val idle = listOf("idle", "idle", "groom", "idle", "curious", "idle")[((now / 240_000L) % 6).toInt()]
+        val idle = listOf("idle", "walk", "groom", "idle", "curious", "walk")[((now / 240_000L) % 6).toInt()]
         return when {
             asleep -> v("Asleep", "Tap the window to wake", if (night()) "sleep" else "nap")
             fresh && said == "food" -> v("Yum!", "Munching a fish", "eat")
             fresh && said == "water" -> v("Slurp!", "Lapping up milk", "drink")
             fresh && said == "love" -> v("Purr...", "Loves the attention", "love")
             fresh && said == "fun" -> v("Pounce!", "Batting the yarn", "play")
-            fresh && said == "wake" -> v("Morning!", "Up and about", "happy")
+            fresh && said == "wake" -> v("Morning!", "A big stretch", "stretch")
             low.value < 1.0 -> v(mapOf("food" to "Hungry", "water" to "Thirsty", "love" to "Lonely", "fun" to "Bored").getValue(low.key),
                 tap.getValue(low.key), mapOf("food" to "hungry", "water" to "thirsty", "love" to "lonely", "fun" to "bored").getValue(low.key))
             hour() == 21 -> v("Sleepy", "Tap the window to tuck in", "yawn")
