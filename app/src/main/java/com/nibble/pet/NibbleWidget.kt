@@ -48,6 +48,7 @@ class NibbleWidget : AppWidgetProvider() {
         const val PET = "com.nibble.pet.PET"
         const val SLEEP = "com.nibble.pet.SLEEP"
         const val PLAY = "com.nibble.pet.PLAY"
+        private val PACE = mapOf("idle" to 145, "happy" to 129, "hungry" to 154, "thirsty" to 154, "lonely" to 154, "bored" to 158, "eat" to 129, "drink" to 129, "love" to 141, "play" to 154, "groom" to 145, "curious" to 125, "yawn" to 133, "sleep" to 145, "nap" to 145, "stretch" to 100, "walk" to 116)
         const val SETTLE = "com.nibble.pet.SETTLE"
 
         fun refreshAll(ctx: Context) {
@@ -72,7 +73,7 @@ class NibbleWidget : AppWidgetProvider() {
             rv.setTextViewText(R.id.hint, v.hint)
 
             rv.removeAllViews(R.id.flipper)
-            for (t in 0 until 16) {
+            for (t in 0 until 20) {
                 val res = ctx.resources.getIdentifier("nib_${v.anim}_$t", "drawable", ctx.packageName)
                 if (res == 0) break
                 val frame = RemoteViews(ctx.packageName, R.layout.frame)
@@ -80,6 +81,9 @@ class NibbleWidget : AppWidgetProvider() {
                 frame.setContentDescription(R.id.img, "Nibble the cat, ${v.word}")
                 rv.addView(R.id.flipper, frame)
             }
+
+            // Each loop plays at the pace of the video it was traced from.
+            rv.setInt(R.id.flipper, "setFlipInterval", PACE[v.anim] ?: 140)
 
             val bars = listOf(R.id.barFood to "food", R.id.barWater to "water", R.id.barLove to "love", R.id.barFun to "fun")
             for ((bar, need) in bars) rv.setProgressBar(bar, 100, (v.levels.getValue(need) * 25).toInt(), false)
