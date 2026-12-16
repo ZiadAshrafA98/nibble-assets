@@ -24,16 +24,22 @@ class NibbleWidget : AppWidgetProvider() {
 
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
-        when (intent.action) {
+        val act = intent.action
+        // Any tap wakes a sleeping cat. Only the window tucks it in.
+        if (act in listOf(FEED, WATER, PET, PLAY) && Pet.isAsleep(ctx)) {
+            Pet.toggleSleep(ctx); refreshAll(ctx); settleLater(ctx); return
+        }
+        when (act) {
             FEED -> Pet.care(ctx, "food")
             WATER -> Pet.care(ctx, "water")
             PET -> Pet.care(ctx, "love")
+            PLAY -> Pet.care(ctx, "fun")
             SLEEP -> Pet.toggleSleep(ctx)
             SETTLE -> {}
             else -> return
         }
         refreshAll(ctx)
-        if (intent.action != SETTLE) settleLater(ctx)
+        if (act != SETTLE) settleLater(ctx)
     }
 
     companion object {
@@ -41,6 +47,7 @@ class NibbleWidget : AppWidgetProvider() {
         const val WATER = "com.nibble.pet.WATER"
         const val PET = "com.nibble.pet.PET"
         const val SLEEP = "com.nibble.pet.SLEEP"
+        const val PLAY = "com.nibble.pet.PLAY"
         const val SETTLE = "com.nibble.pet.SETTLE"
 
         fun refreshAll(ctx: Context) {
@@ -65,7 +72,7 @@ class NibbleWidget : AppWidgetProvider() {
             rv.setTextViewText(R.id.hint, v.hint)
 
             rv.removeAllViews(R.id.flipper)
-            for (t in 0 until 4) {
+            for (t in 0 until 8) {
                 val frame = RemoteViews(ctx.packageName, R.layout.frame)
                 val res = ctx.resources.getIdentifier("nib_${v.anim}_$t", "drawable", ctx.packageName)
                 frame.setImageViewResource(R.id.img, res)
@@ -73,29 +80,20 @@ class NibbleWidget : AppWidgetProvider() {
                 rv.addView(R.id.flipper, frame)
             }
 
-            rv.setProgressBar(R.id.barFood, 100, (v.levels.getValue("food") * 25).toInt(), false)
-            rv.setProgressBar(R.id.barWater, 100, (v.levels.getValue("water") * 25).toInt(), false)
-            rv.setProgressBar(R.id.barLove, 100, (v.levels.getValue("love") * 25).toInt(), false)
+            val bars = listOf(R.id.barFood to "food", R.id.barWater to "water", R.id.barLove to "love", R.id.barFun to "fun")
+            for ((bar, need) in bars) rv.setProgressBar(bar, 100, (v.levels.getValue(need) * 25).toInt(), false)
 
-            // In a short cell the bars go, so the cat keeps its room.
+            // In a short cell the bars go, so the room keeps its space.
             val h = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 250)
             rv.setViewVisibility(R.id.bars, if (h in 1..199) View.GONE else View.VISIBLE)
 
-            // Care buttons: the one Nibble needs most is lit; the sleep button turns into Wake at night.
-            val w = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
-            val labels = if (w in 1..229) View.GONE else View.VISIBLE
-            val keys = listOf(Triple(R.id.kFeed, R.id.tFeed, "food"), Triple(R.id.kWater, R.id.tWater, "water"), Triple(R.id.kPet, R.id.tPet, "love"), Triple(R.id.kSleep, R.id.tSleep, "sleep"))
-            for ((key, label, need) in keys) {
-                rv.setInt(key, "setBackgroundResource", if (need == v.need) R.drawable.key_hot else R.drawable.key)
-                rv.setViewVisibility(label, labels)
-            }
-            rv.setImageViewResource(R.id.iSleep, if (v.asleep) R.drawable.ic_sun else R.drawable.ic_moon)
-            rv.setTextViewText(R.id.tSleep, if (v.asleep) "Wake" else "Sleep")
-            rv.setContentDescription(R.id.kSleep, if (v.asleep) "Wake up" else "Sleep")
-            rv.setOnClickPendingIntent(R.id.kFeed, pending(ctx, FEED, 1))
-            rv.setOnClickPendingIntent(R.id.kWater, pending(ctx, WATER, 2))
-            rv.setOnClickPendingIntent(R.id.kPet, pending(ctx, PET, 3))
-            rv.setOnClickPendingIntent(R.id.kSleep, pending(ctx, SLEEP, 4))
+            // The room is the controls: tap the window, the bowl, the cat, the yarn or the milk.
+            rv.setContentDescription(R.id.zWindow, if (v.asleep) "Window: wake Nibble" else "Window: tuck Nibble in")
+            rv.setOnClickPendingIntent(R.id.zWindow, pending(ctx, SLEEP, 4))
+            rv.setOnClickPendingIntent(R.id.zBowl, pending(ctx, FEED, 1))
+            rv.setOnClickPendingIntent(R.id.zMilk, pending(ctx, WATER, 2))
+            rv.setOnClickPendingIntent(R.id.zCat, pending(ctx, PET, 3))
+            rv.setOnClickPendingIntent(R.id.zYarn, pending(ctx, PLAY, 5))
             mgr.updateAppWidget(id, rv)
         }
     }

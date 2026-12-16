@@ -28,7 +28,7 @@ class MainActivity : Activity() {
             contentDescription = "Nibble the cat"
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         box.addView(TextView(this).apply {
-            text = "Nibble the cat lives in a box on your home screen. Long-press the home screen, open Widgets, and add Nibble. Or tap the button."
+            text = "Nibble the cat lives in a cozy room on your home screen. Tap the bowl, the milk, the yarn or Nibble to care for it. Tap the window to tuck it in. Long-press the home screen, open Widgets, and add Nibble. Or tap the button."
             textSize = 16f
             setTextColor(Color.parseColor("#3A2A1E"))
             gravity = Gravity.CENTER

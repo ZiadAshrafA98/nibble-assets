@@ -11,11 +11,11 @@ object Pet {
     private const val HOUR = 3_600_000L
     const val REACT_MS = 6_000L
 
-    val NEEDS = listOf("food", "water", "love")
-    private val HOURS = mapOf("food" to 3.0, "water" to 2.5, "love" to 4.0)
+    val NEEDS = listOf("food", "water", "love", "fun")
+    private val HOURS = mapOf("food" to 3.0, "water" to 2.5, "love" to 4.0, "fun" to 3.5)
 
-    /** What the widget shows: the mood, a short line, the loop to play, and which care button to light. */
-    data class View(val word: String, val hint: String, val anim: String, val levels: Map<String, Double>, val asleep: Boolean, val need: String?)
+    /** What the widget shows: the mood, a short line, the loop to play. */
+    data class View(val word: String, val hint: String, val anim: String, val levels: Map<String, Double>, val asleep: Boolean)
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -44,10 +44,8 @@ object Pet {
             .putString("said", if (asleep) "sleep" else "wake").putLong("said_at", System.currentTimeMillis()).apply()
     }
 
-    private fun night(): Boolean {
-        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        return h >= 22 || h < 7
-    }
+    private fun hour() = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    fun night(): Boolean { val h = hour(); return h >= 22 || h < 7 }
 
     /** Asleep when tucked in, or at night unless you woke it up tonight. */
     fun isAsleep(ctx: Context): Boolean {
@@ -65,19 +63,24 @@ object Pet {
         val fresh = now - p.getLong("said_at", 0L) < REACT_MS
         val asleep = isAsleep(ctx)
         val low = levels.minByOrNull { it.value }!!
-        val need = if (!asleep && low.value < 2.5) low.key else null
-        val wants = mapOf("food" to "Wants a fish", "water" to "Wants some milk", "love" to "Wants a cuddle")
-        val could = mapOf("food" to "Could use a fish", "water" to "Could use some milk", "love" to "Could use a cuddle")
+        val tap = mapOf("food" to "Tap the bowl for a fish", "water" to "Tap the saucer for milk",
+            "love" to "Tap Nibble for a cuddle", "fun" to "Tap the yarn to play")
+        fun v(word: String, hint: String, anim: String) = View(word, hint, anim, levels, asleep)
+        // A content cat does different small things through the day.
+        val idle = listOf("idle", "idle", "groom", "idle", "curious", "idle")[((now / 240_000L) % 6).toInt()]
         return when {
-            asleep -> View("Asleep", "Napping in its box", "sleep", levels, true, null)
-            fresh && said == "food" -> View("Yum!", "Munching a fish", "eat", levels, false, null)
-            fresh && said == "water" -> View("Slurp!", "Lapping up milk", "drink", levels, false, null)
-            fresh && said == "love" -> View("Purr...", "Loves the attention", "love", levels, false, null)
-            fresh && said == "wake" -> View("Morning!", "Stretching awake", "happy", levels, false, need)
-            low.value < 1.0 -> View(mapOf("food" to "Hungry", "water" to "Thirsty", "love" to "Lonely").getValue(low.key), wants.getValue(low.key), "hungry", levels, false, need)
-            low.value >= 3.0 -> View("Happy", "Cozy in its box", "happy", levels, false, null)
-            need != null -> View("Content", could.getValue(need), "idle", levels, false, need)
-            else -> View("Content", "Cozy in its box", "idle", levels, false, null)
+            asleep -> v("Asleep", "Tap the window to wake", if (night()) "sleep" else "nap")
+            fresh && said == "food" -> v("Yum!", "Munching a fish", "eat")
+            fresh && said == "water" -> v("Slurp!", "Lapping up milk", "drink")
+            fresh && said == "love" -> v("Purr...", "Loves the attention", "love")
+            fresh && said == "fun" -> v("Pounce!", "Batting the yarn", "play")
+            fresh && said == "wake" -> v("Morning!", "Up and about", "happy")
+            low.value < 1.0 -> v(mapOf("food" to "Hungry", "water" to "Thirsty", "love" to "Lonely", "fun" to "Bored").getValue(low.key),
+                tap.getValue(low.key), mapOf("food" to "hungry", "water" to "thirsty", "love" to "lonely", "fun" to "bored").getValue(low.key))
+            hour() == 21 -> v("Sleepy", "Tap the window to tuck in", "yawn")
+            low.value >= 3.0 -> v("Happy", "Purring on its pillow", "happy")
+            low.value < 2.5 -> v("Content", tap.getValue(low.key), idle)
+            else -> v("Content", "Lounging on its pillow", idle)
         }
     }
 }
