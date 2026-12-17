@@ -54,16 +54,23 @@ def S_sad(kind):
 def head_x(f):
     ys,xs=np.where(f[...,3]>0);return xs.max()
 def S_eat(drink=False):
-    fs=pick(113,125);out=[]
-    hx=max(head_x(f) for f in fs)
-    for f in fs:
+    fs=pick(113,125);low=max(range(len(fs)),key=lambda i:np.where(fs[i][...,3]>0)[0].max())
+    f=fs[low];hx=head_x(f);out=[]
+    # eating: chewing nods, crumbs fly, the fish pile shrinks. drinking: steady laps, milk drops, the level falls.
+    nod=[0,2,3,1,0,2,3,1,0,2,3] if not drink else [0,1,0,1,0,1,0,1,0,1,0]
+    for i in range(11):
         c=base(show_bowl=drink,show_milk=not drink,show_yarn=not drink)
-        if drink: cat(c,f,dx=MILK_X+4-hx,dy=DY+8)
-        else: cat(c,f,dx=BOWL_X-4-(315-hx),dy=DY+8,mirror=True)
-        if drink: bowl(c,MILK_X,'milk')
-        else: bowl(c,BOWL_X,'fish')
+        if drink: cat(c,f,dx=MILK_X+4-hx,dy=DY+8+nod[i])
+        else: cat(c,f,dx=BOWL_X-4-(315-hx),dy=DY+8+nod[i],mirror=True)
+        if drink:
+            bowl(c,MILK_X,'milk',lv=3-i//4)
+            if i%2: c.rect(MILK_X-12,FLOORY-22,MILK_X-10,FLOORY-20,(255,255,255));c.rect(MILK_X+8,FLOORY-24,MILK_X+10,FLOORY-22,(255,255,255))
+        else:
+            bowl(c,BOWL_X,'fish',n=7-i//2)
+            if nod[i]==3:
+                for (x,y) in [(BOWL_X+22,FLOORY-26),(BOWL_X+28,FLOORY-20),(BOWL_X-20,FLOORY-24)]: c.rect(x,y,x+2,y+2,(240,150,80))
         out.append(c)
-    return out,pp(11),110
+    return out,list(range(11)),150
 def S_play():
     fs=pick(155,187);out=[]
     for i,f in enumerate(fs):
@@ -82,7 +89,8 @@ STATES={'idle':S_idle,'happy':S_happy,'hungry':lambda:S_sad('hungry'),'thirsty':
 if __name__=='__main__':
     out=sys.argv[1];k=int(sys.argv[2]);os.makedirs(out,exist_ok=True);meta={}
     sheet=Image.new('RGB',(320*4,180*4))
-    for i,n in enumerate(STATES):
+    only=sys.argv[3:] or list(STATES)
+    for i,n in enumerate(only):
         cs,seq,ms=STATES[n]();ims=[c.img(k).convert('RGB') for c in cs];meta[n]={'seq':seq,'ms':ms}
         for j,im in enumerate(ims): im.save(f'{out}/nib_{n}_{j}.png',optimize=True)
         g=[ims[s] for s in seq];g[0].save(f'{out}/{n}.gif',save_all=True,append_images=g[1:],duration=ms,loop=0)

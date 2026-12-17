@@ -45,14 +45,14 @@ def pillow(c,cx=160,cy=158):
     for x in range(cx-58,cx+60,7): c.px(x,cy+6,(222,112,136))
 BOWL_X,YARN_X,MILK_X=58,232,276
 FLOORY=170
-def bowl(c,cx,fill,y=FLOORY):
+def bowl(c,cx,fill,y=FLOORY,n=7,lv=3):
     c.shape(poly([(cx-19,y-14),(cx+19,y-14),(cx+15,y),(cx-15,y)]),(116,162,200),(70,110,160),(150,192,222))
     c.rect(cx-18,y-14,cx+19,y-12,(170,206,230))
     c.rect(cx-6,y-7,cx+7,y-6,(70,110,160))
     if fill=='fish':
-        for i,x in enumerate(range(cx-14,cx+15,5)): c.shape(ell(x,y-15-(i%2)*2,3,2.4),(240,150,80),(206,112,56),(255,190,120))
+        for i,x in enumerate(list(range(cx-14,cx+15,5))[:n]): c.shape(ell(x,y-15-(i%2)*2,3,2.4),(240,150,80),(206,112,56),(255,190,120))
     elif fill=='milk':
-        c.rect(cx-16,y-16,cx+17,y-13,(255,255,255));c.rect(cx-16,y-17,cx+17,y-16,O);c.rect(cx-17,y-16,cx-16,y-13,O);c.rect(cx+17,y-16,cx+18,y-13,O)
+        c.rect(cx-16,y-16+(3-lv),cx+17,y-13,(255,255,255));c.rect(cx-16,y-17,cx+17,y-16,O);c.rect(cx-17,y-16,cx-16,y-13,O);c.rect(cx+17,y-16,cx+18,y-13,O)
 def yarn(c,cx,y=FLOORY,rot=0):
     c.shape(ell(cx,y-9,9,9),(214,64,74),(170,40,56),(240,120,120))
     for k in range(4):
