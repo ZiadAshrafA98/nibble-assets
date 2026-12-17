@@ -75,9 +75,13 @@ class NibbleWidget : AppWidgetProvider() {
             rv.setTextViewText(R.id.hint, v.hint)
 
             rv.removeAllViews(R.id.flipper)
-            val seq = SEQ[v.anim] ?: intArrayOf(0)
-            for (t in seq) {
-                val res = ctx.resources.getIdentifier("nib_${v.anim}_$t", "drawable", ctx.packageName)
+            // An action (eat, drink, play, purr, stretch) plays once, then Nibble rests on a still idle
+            // frame until the settle alarm brings back the full idle loop. Repeats of one frame cost no memory.
+            val oneShot = v.anim in setOf("eat", "drink", "love", "play", "stretch")
+            val names = (SEQ[v.anim] ?: intArrayOf(0)).map { "nib_${v.anim}_$it" } +
+                (if (oneShot) List(60) { "nib_idle_0" } else emptyList())
+            for (name in names) {
+                val res = ctx.resources.getIdentifier(name, "drawable", ctx.packageName)
                 if (res == 0) continue
                 val frame = RemoteViews(ctx.packageName, R.layout.frame)
                 frame.setImageViewResource(R.id.img, res)

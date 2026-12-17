@@ -9,7 +9,7 @@ import kotlin.math.min
 object Pet {
     private const val PREFS = "nibble"
     private const val HOUR = 3_600_000L
-    const val REACT_MS = 6_000L
+    const val REACT_MS = 3_000L
 
     val NEEDS = listOf("food", "water", "love", "fun")
     private val HOURS = mapOf("food" to 3.0, "water" to 2.5, "love" to 4.0, "fun" to 3.5)
