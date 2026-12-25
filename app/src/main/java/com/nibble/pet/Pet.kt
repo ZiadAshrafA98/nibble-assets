@@ -9,7 +9,11 @@ import kotlin.math.min
 object Pet {
     private const val PREFS = "nibble"
     private const val HOUR = 3_600_000L
-    const val REACT_MS = 3_000L
+
+    /** How long the widget shows each reaction: the clip's length, so it plays once and ends at rest. */
+    fun reactMs(said: String) = Clips.length(REACT[said] ?: return 0L) + 150L
+    private val REACT = mapOf("food" to "eat", "water" to "drink", "love" to "love", "fun" to "play", "wake" to "stretch", "sleep" to "liedown")
+    fun lastReact(ctx: Context) = reactMs(prefs(ctx).getString("said", "") ?: "")
 
     val NEEDS = listOf("food", "water", "love", "fun")
     private val HOURS = mapOf("food" to 3.0, "water" to 2.5, "love" to 4.0, "fun" to 3.5)
@@ -27,13 +31,14 @@ object Pet {
         return max(0.0, min(4.0, v - (now - at).toDouble() / (HOURS.getValue(need) * HOUR)))
     }
 
-    fun care(ctx: Context, need: String) {
+    /** [show] makes the widget act the care out. The live room acts it out itself. */
+    fun care(ctx: Context, need: String, show: Boolean = true) {
         val now = System.currentTimeMillis()
         val v = min(4.0, level(ctx, need, now) + 1.5)
         prefs(ctx).edit()
             .putFloat("${need}_v", v.toFloat()).putLong("${need}_at", now)
             .putBoolean("asleep", false)
-            .putString("said", need).putLong("said_at", now)
+            .putString("said", if (show) need else "").putLong("said_at", now)
             .apply()
     }
 
@@ -60,25 +65,25 @@ object Pet {
         val p = prefs(ctx)
         val levels = NEEDS.associateWith { level(ctx, it, now) }
         val said = p.getString("said", "") ?: ""
-        val fresh = now - p.getLong("said_at", 0L) < REACT_MS
+        val fresh = now - p.getLong("said_at", 0L) < reactMs(said)
         val asleep = isAsleep(ctx)
         val low = levels.minByOrNull { it.value }!!
-        val tap = mapOf("food" to "Tap the bowl for a fish", "water" to "Tap the saucer for milk",
+        val tap = mapOf("food" to "Tap the bowl for food", "water" to "Tap the blue bowl for milk",
             "love" to "Tap Nibble for a cuddle", "fun" to "Tap the yarn to play")
         fun v(word: String, hint: String, anim: String) = View(word, hint, anim, levels, asleep)
         // A content cat does different small things through the day.
-        val idle = listOf("idle", "groom", "idle", "curious", "idle", "groom")[((now / 240_000L) % 6).toInt()]
+        val idle = listOf("idle", "groom", "idle", "yawn", "idle", "groom")[((now / 240_000L) % 6).toInt()]
         return when {
-            asleep -> v("Asleep", "Tap the window to wake", if (night()) "sleep" else "nap")
-            fresh && said == "food" -> v("Yum!", "Munching a fish", "eat")
+            asleep -> v("Asleep", "Tap the window to wake", if (fresh && said == "sleep") "liedown" else "sleep")
+            fresh && said == "food" -> v("Yum!", "Munching away", "eat")
             fresh && said == "water" -> v("Slurp!", "Lapping up milk", "drink")
             fresh && said == "love" -> v("Purr...", "Loves the attention", "love")
             fresh && said == "fun" -> v("Pounce!", "Batting the yarn", "play")
             fresh && said == "wake" -> v("Morning!", "A big stretch", "stretch")
             low.value < 1.0 -> v(mapOf("food" to "Hungry", "water" to "Thirsty", "love" to "Lonely", "fun" to "Bored").getValue(low.key),
-                tap.getValue(low.key), mapOf("food" to "hungry", "water" to "thirsty", "love" to "lonely", "fun" to "bored").getValue(low.key))
+                tap.getValue(low.key), "sad")
             hour() == 21 -> v("Sleepy", "Tap the window to tuck in", "yawn")
-            low.value >= 3.0 -> v("Happy", "Purring on its pillow", "happy")
+            low.value >= 3.0 -> v("Happy", "Purring on its pillow", idle)
             low.value < 2.5 -> v("Content", tap.getValue(low.key), idle)
             else -> v("Content", "Lounging on its pillow", idle)
         }

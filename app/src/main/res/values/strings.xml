@@ -1,3 +1,11 @@
 <resources>
-    <string name="widget_desc">A little pixel cat that lives on your home screen.</string>
+    <string name="widget_desc">A little orange cat that lives on your home screen.</string>
+    <string name="wallpaper_desc">Nibble roams behind your icons and reacts to your touch.</string>
+    <string name="room_desc">Nibble\'s room. Tap a bowl to feed, stroke the cat, throw the yarn, tap the window for bedtime.</string>
+    <string name="hint_awake">Stroke Nibble, throw the yarn, or tap a bowl</string>
+    <string name="hint_asleep">Tap the window to wake Nibble</string>
+    <string name="add_widget">Add widget</string>
+    <string name="add_wallpaper">Live wallpaper</string>
+    <string name="add_from_list">Add it from the Widgets list</string>
+    <string name="no_wallpaper">Not supported here</string>
 </resources>

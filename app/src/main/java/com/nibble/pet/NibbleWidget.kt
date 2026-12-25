@@ -11,7 +11,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 
-/** The home screen widget: a ViewFlipper loops the pixel frames, so the cat moves on its own. */
+/** The home screen widget: a ViewFlipper plays clips rendered from the live rig, so the cat moves on its own. */
 class NibbleWidget : AppWidgetProvider() {
 
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
@@ -48,9 +48,6 @@ class NibbleWidget : AppWidgetProvider() {
         const val PET = "com.nibble.pet.PET"
         const val SLEEP = "com.nibble.pet.SLEEP"
         const val PLAY = "com.nibble.pet.PLAY"
-        // Each loop: the order its frames play in (repeats cost no memory) and the time per frame.
-        private val SEQ = mapOf("idle" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "happy" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "hungry" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "thirsty" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "lonely" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "bored" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "eat" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10), "drink" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10), "love" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "play" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10), "groom" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "curious" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "yawn" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1), "sleep" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10), "nap" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10), "stretch" to intArrayOf(0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1))
-        private val PACE = mapOf("idle" to 105, "happy" to 95, "hungry" to 150, "thirsty" to 150, "lonely" to 150, "bored" to 150, "eat" to 150, "drink" to 150, "love" to 140, "play" to 150, "groom" to 105, "curious" to 110, "yawn" to 130, "sleep" to 200, "nap" to 200, "stretch" to 100)
         const val SETTLE = "com.nibble.pet.SETTLE"
 
         fun refreshAll(ctx: Context) {
@@ -65,7 +62,7 @@ class NibbleWidget : AppWidgetProvider() {
         /** After a reaction (eating, drinking, purring) the cat goes back to its mood. */
         private fun settleLater(ctx: Context) {
             val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            am.set(AlarmManager.RTC, System.currentTimeMillis() + Pet.REACT_MS + 500, pending(ctx, SETTLE, 9))
+            am.set(AlarmManager.RTC, System.currentTimeMillis() + Pet.lastReact(ctx), pending(ctx, SETTLE, 9))
         }
 
         fun draw(ctx: Context, mgr: AppWidgetManager, id: Int) {
@@ -75,22 +72,26 @@ class NibbleWidget : AppWidgetProvider() {
             rv.setTextViewText(R.id.hint, v.hint)
 
             rv.removeAllViews(R.id.flipper)
-            // An action (eat, drink, play, purr, stretch) plays once, then Nibble rests on a still idle
-            // frame until the settle alarm brings back the full idle loop. Repeats of one frame cost no memory.
-            val oneShot = v.anim in setOf("eat", "drink", "love", "play", "stretch")
-            val names = (SEQ[v.anim] ?: intArrayOf(0)).map { "nib_${v.anim}_$it" } +
-                (if (oneShot) List(60) { "nib_idle_0" } else emptyList())
-            for (name in names) {
-                val res = ctx.resources.getIdentifier(name, "drawable", ctx.packageName)
-                if (res == 0) continue
+            // An action plays once and ends on the pose the resting loop starts with. Rest loops pad the
+            // clip until the settle alarm brings back the mood. A repeated frame costs no memory.
+            val action = v.anim in setOf("eat", "drink", "love", "play", "stretch", "liedown")
+            val pad = if (v.anim == "liedown") Clips.of("sleep") else Clips.rest() + Clips.rest() + Clips.rest()
+            val order = if (action) Clips.of(v.anim) + pad else Clips.of(v.anim)
+            val moving = if (v.anim == "play") Clips.of("play").size else 0
+            order.forEachIndexed { i, res ->
                 val frame = RemoteViews(ctx.packageName, R.layout.frame)
                 frame.setImageViewResource(R.id.img, res)
-                frame.setContentDescription(R.id.img, "Nibble the cat, ${v.word}")
+                // While Nibble plays, the clip draws the ball. The padding frames put it back.
+                if (moving > 0 && i >= moving) frame.setImageViewResource(R.id.extra, R.drawable.room_yarn)
                 rv.addView(R.id.flipper, frame)
             }
-
-            // Each loop plays at the pace of the video it was traced from.
-            rv.setInt(R.id.flipper, "setFlipInterval", PACE[v.anim] ?: 140)
+            rv.setInt(R.id.flipper, "setFlipInterval", Clips.FRAME_MS)
+            rv.setContentDescription(R.id.flipper, "Nibble the cat, ${v.word}")
+            rv.setImageViewResource(R.id.room, if (Pet.night()) R.drawable.room_night else R.drawable.room_day)
+            rv.setViewVisibility(R.id.yarn, if (moving > 0) View.GONE else View.VISIBLE)
+            val low = v.levels.minByOrNull { it.value }!!.key
+            rv.setViewVisibility(R.id.want, if (v.anim == "sad") View.VISIBLE else View.GONE)
+            rv.setImageViewResource(R.id.want, mapOf("food" to R.drawable.ic_fish, "water" to R.drawable.ic_drop, "love" to R.drawable.ic_heart, "fun" to R.drawable.ic_yarn).getValue(low))
 
             val bars = listOf(R.id.barFood to "food", R.id.barWater to "water", R.id.barLove to "love", R.id.barFun to "fun")
             for ((bar, need) in bars) rv.setProgressBar(bar, 100, (v.levels.getValue(need) * 25).toInt(), false)

@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:label="Nibble"
-        android:icon="@drawable/nib_idle_0"
+        android:icon="@drawable/icon"
         android:allowBackup="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
@@ -16,5 +16,11 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/nibble_widget" />
         </receiver>
+        <service android:name=".NibbleWallpaper" android:exported="true" android:label="Nibble" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/nibble_wallpaper" />
+        </service>
     </application>
 </manifest>

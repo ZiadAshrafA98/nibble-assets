@@ -1,47 +1,49 @@
 package com.nibble.pet
 
 import android.app.Activity
+import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
-import android.graphics.Color
+import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.Button
-import android.widget.ImageView
-import android.widget.LinearLayout
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 
-/** A small screen: it shows the cat and offers to place the widget. */
+/** The live room, full screen: touch Nibble, the bowls, the yarn, the floor or the window. */
 class MainActivity : Activity() {
+    private lateinit var cat: CatView
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        val pad = (24 * resources.displayMetrics.density).toInt()
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(pad, pad, pad, pad)
-            setBackgroundColor(Color.parseColor("#FFF6E8"))
+        setContentView(R.layout.main)
+        cat = CatView(this).apply { contentDescription = getString(R.string.room_desc) }
+        findViewById<FrameLayout>(R.id.room).addView(cat)
+        cat.stage.onCare = { refresh() }
+        findViewById<View>(R.id.addWidget).setOnClickListener {
+            val mgr = AppWidgetManager.getInstance(this)
+            if (mgr.isRequestPinAppWidgetSupported) mgr.requestPinAppWidget(ComponentName(this, NibbleWidget::class.java), null, null)
+            else (it as TextView).text = getString(R.string.add_from_list)
         }
-        box.addView(ImageView(this).apply {
-            setImageResource(R.drawable.nib_happy_1)
-            adjustViewBounds = true
-            contentDescription = "Nibble the cat"
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        box.addView(TextView(this).apply {
-            text = "Nibble the cat lives in a cozy room on your home screen. Tap the bowl, the milk, the yarn or Nibble to care for it. Tap the window to tuck it in. Long-press the home screen, open Widgets, and add Nibble. Or tap the button."
-            textSize = 16f
-            setTextColor(Color.parseColor("#3A2A1E"))
-            gravity = Gravity.CENTER
-            setPadding(0, pad, 0, pad)
-        })
-        box.addView(Button(this).apply {
-            text = "Add to home screen"
-            setOnClickListener {
-                val mgr = AppWidgetManager.getInstance(this@MainActivity)
-                if (mgr.isRequestPinAppWidgetSupported) mgr.requestPinAppWidget(ComponentName(this@MainActivity, NibbleWidget::class.java), null, null)
-                else text = "Add it from the Widgets list"
+        findViewById<View>(R.id.addWallpaper).setOnClickListener {
+            val direct = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this, NibbleWallpaper::class.java))
+            try { startActivity(direct) } catch (e: ActivityNotFoundException) {
+                try { startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)) } catch (e: ActivityNotFoundException) { (it as TextView).text = getString(R.string.no_wallpaper) }
             }
-        })
-        setContentView(box)
+        }
     }
+
+    private fun refresh() {
+        val v = Pet.view(this)
+        findViewById<TextView>(R.id.mood).text = v.word
+        findViewById<TextView>(R.id.hint).text = getString(if (v.asleep) R.string.hint_asleep else R.string.hint_awake)
+        for ((bar, need) in listOf(R.id.barFood to "food", R.id.barWater to "water", R.id.barLove to "love", R.id.barFun to "fun"))
+            findViewById<ProgressBar>(bar).setProgress((v.levels.getValue(need) * 25).toInt(), true)
+    }
+
+    override fun onResume() { super.onResume(); refresh(); cat.running = true }
+    override fun onPause() { cat.running = false; NibbleWidget.refreshAll(this); super.onPause() }
 }

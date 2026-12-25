@@ -9,6 +9,6 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget"
-    android:previewImage="@drawable/nib_idle_0"
+    android:previewImage="@drawable/preview"
     android:description="@string/widget_desc"
     android:widgetCategory="home_screen" />
