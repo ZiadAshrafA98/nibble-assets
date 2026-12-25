@@ -11,7 +11,7 @@ object Pet {
     private const val HOUR = 3_600_000L
 
     /** How long the widget shows each reaction: the clip's length, so it plays once and ends at rest. */
-    fun reactMs(said: String) = Clips.length(REACT[said] ?: return 0L) + 150L
+    fun reactMs(said: String): Long = REACT[said]?.let { Clips.length(it) + 150L } ?: 0L
     private val REACT = mapOf("food" to "eat", "water" to "drink", "love" to "love", "fun" to "play", "wake" to "stretch", "sleep" to "liedown")
     fun lastReact(ctx: Context) = reactMs(prefs(ctx).getString("said", "") ?: "")
 
