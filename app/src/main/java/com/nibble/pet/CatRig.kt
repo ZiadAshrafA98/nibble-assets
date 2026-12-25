@@ -39,8 +39,9 @@ class Pose {
         const val LOOK_X = 16; const val LOOK_Y = 17
         const val TAIL_EL = 18; const val TAIL_CURL = 19; const val TAIL_YAW = 20; const val TAIL_TURN = 21; const val TAIL_WAVE = 22
         const val LIFT = 23; const val HIP_Y = 24; const val EAR_L = 25; const val EAR_R = 26
-        const val PAWS = 27 // FL, FR, RL, RR as x, y, z
-        const val N = 39
+        const val PUPIL = 27
+        const val PAWS = 28 // FL, FR, RL, RR as x, y, z. Keep these last.
+        const val N = 40
     }
 }
 
@@ -52,9 +53,9 @@ class CatRig {
     var y = 0f
     var tailPhase = 0f
 
-    private val outline = 0xFF5E2B20.toInt(); private val inner = 0xFF9A4F2A.toInt()
-    private val fur = 0xFFF9AF5D.toInt(); private val furFar = 0xFFE8954A.toInt(); private val stripe = 0xFFD97B38.toInt()
-    private val cream = 0xFFFDEFD9.toInt(); private val creamFar = 0xFFE6C8A8.toInt(); private val pink = 0xFFF59A90.toInt()
+    private val outline = 0xFF5E2B20.toInt(); private val inner = 0xFFC06F3C.toInt()
+    private val fur = 0xFFF2A65A.toInt(); private val furFar = 0xFFDD8E48.toInt(); private val stripe = 0xFFDB8443.toInt()
+    private val cream = 0xFFFBEEDB.toInt(); private val creamFar = 0xFFE6C8A8.toInt(); private val pink = 0xFFE9A08E.toInt()
 
     private val se = sin(0.40f); private val ce = cos(0.40f)
     private var fx = 1f; private var fy = 0f
@@ -109,50 +110,51 @@ class CatRig {
 
         // body
         val H = w(hip); val C = w(chest); val M = w((hip + chest) * .5f)
-        val rh = 14.5f; val rc = 13f
-        val bodyCaps = listOf(Cap(H, C, rh, rc))
+        val rh = 12.6f; val rc = 11.4f
+        val headW = w(headC); val neck = Cap(w(chest + up * 1.5f + axis * 2f), headW + (C - headW) * .22f, 10.6f, 10.2f)
+        val belly = w((hip + chest) * .5f - up * .8f)
+        val bodyCaps = listOf(Cap(H, belly, rh, 12.2f), Cap(belly, C, 12.2f, rc), neck)
         parts.add(Part((H.y + C.y) / 2, bodyCaps) {
             bodyCaps.forEach { cap(it, 0f, fur) }
-            // cream chest and belly sit on the underside
-            val b1 = w(chest - up * 5f + axis * 4f); val b2 = w(hip - up * 7f)
-            if (facing(w(axis) * .8f - w(up) * .5f) > -.2f) cap(Cap(b1, b2, 8.6f, 6f), 0f, cream)
-            for (i in 0..3) band(hip, chest, rh, rc, axis, side, up, .02f + i * .23f, 2.5f, 1.05f - (i % 2) * .2f, stripe)
+            // cream bib under the chin
+            val b1 = w(chest - up * 3.6f + axis * 3.6f)
+            if (facing(w(axis)) > -.1f) { cap(Cap(b1, neck.b + (C - neck.b) * .35f + hfw * 3f, 7f, 5.5f), 0f, cream) }
+            for (i in 0..3) band(hip, chest, rh, rc, axis, side, up, .02f + i * .23f, 1.7f, .95f - (i % 2) * .25f, stripe)
         })
 
         // legs
         for (i in 0..3) {
             val front = i < 2; val s = if (i % 2 == 0) 1f else -1f; val o = Pose.PAWS + i * 3
             val paw = V(v[o], v[o + 1], max(2.6f, v[o + 2] + 2.6f) + lift)
-            val root = if (front) chest + V(2f, 6.5f * s, -4f) else hip + V(-1f, 8f * s, -2f)
-            val d = paw - root; val l1 = if (front) 13.5f else 13f; val l2 = if (front) 13.5f else 13f
+            val root = if (front) chest + V(1f, 5f * s, -2f) else hip + V(1f, 5.5f * s, -1f)
+            // a hind foot ends in a raised heel when the cat stands and lies flat when it sits
+            val tall = ((v[Pose.HIP_Z] + lift - 14f) / 11f).coerceIn(0f, 1f)
+            val end = if (front) paw else paw + V(-6.5f + 1.5f * tall, 0f, .6f + 7.4f * tall)
+            val d = end - root; val l1 = if (front) 12f else 11.5f; val l2 = if (front) 12.5f else 11f
             val dist = min(d.len(), l1 + l2 - .1f); val dir = d.norm()
             val bend = sqrt(max(0f, l1 * l1 - (dist / 2) * (dist / 2)))
-            val pole = V(if (front) -1f else 1f, .25f * s, 0f); val perp = (pole - dir * pole.dot(dir)).norm()
+            val pole = V(if (front) -1f else 1f, .2f * s, 0f); val perp = (pole - dir * pole.dot(dir)).norm()
             val knee = root + dir * (d.len() / 2) + perp * bend
             val far = facing(w(V(0f, s, 0f))) < -.35f
-            val toe = paw + V(3.2f, 0f, 0f)
-            val r0 = if (front) 6.2f else 8.6f
-            val A = w(root); val K = w(knee); val P = w(paw); val T = w(toe)
-            val caps = listOf(Cap(A, K, r0, 5.2f), Cap(K, P, 5.2f, 4.5f), Cap(P, T, 4.9f, 4.4f))
+            val toe = paw + V(2.8f, 0f, 0f)
+            val r0 = if (front) 7f else 9.6f; val r1 = if (front) 4.5f else 6.2f; val r2 = if (front) 3.8f else 3.7f
+            val A = w(root); val K = w(knee); val E = w(end); val P = w(paw); val T = w(toe)
+            val caps = listOf(Cap(A, K, r0, r1), Cap(K, E, r1, r2), Cap(E, P, r2, 3.8f), Cap(P, T, 4.1f, 3.7f))
             val col = if (far) furFar else fur
             parts.add(Part(A.y + (if (far) -4f else 3f) + (P.y - A.y) * .3f + (if (front && facing(hfw) > .1f) max(0f, v[o + 2] - 17f) * 2f else 0f), caps) {
-                val raised = front && v[o + 2] > 17f
-                (if (raised) caps.drop(1) else caps).forEach { cap(it, 1.1f, inner) }
-                if (!raised) { cap(Cap(A, A, r0 + 1.9f, r0 + 1.9f), 0f, col); cap(caps[0], 0f, col) }
-                cap(caps[1], 0f, col)
-                val mid = w(knee + (paw - knee) * .45f); cap(Cap(mid, mid, 4.7f, 4.7f), 0f, stripe)
-                val lo = w(knee + (paw - knee) * .66f); cap(Cap(lo, P, 4.7f, 4.6f), 0f, col)
-                cap(caps[2], 0f, if (far) creamFar else cream)
-                if (!far) for (t in intArrayOf(-1, 1)) {
-                    val a = w(toe + V(3.2f, t * 1.7f, 1.4f)); val b = w(toe + V(4.2f, t * 1.7f, -1.4f))
-                    if (facing(w(V(1f, 0f, .3f))) > .1f) seg(a, b, 1f, inner)
-                }
+                // one soft line where the near limb leaves the body, none at the shoulder
+                val reach = front && v[o + 2] > 5f
+                (if (reach) caps else caps.drop(1)).forEach { cap(it, .9f, inner) }
+                if (!front) cap(caps[0], .9f, inner)
+                cap(Cap(A, A, r0 + 1.1f, r0 + 1.1f), 0f, col); caps.forEach { cap(it, 0f, col) }
+                val m1 = E + (K - E) * .45f; cap(Cap(m1, m1, r2 + .3f, r2 + .3f), 0f, if (far) inner else stripe); val m2 = E + (K - E) * .2f; cap(Cap(m2, P, r2 + .2f, 3.9f), 0f, col)
+                cap(caps[3], 0f, if (far) creamFar else cream)
             })
         }
 
         // tail: a chain that bends in two planes, with a travelling wave
-        val n = 12; val seg = 4.6f
-        val pts = ArrayList<V>(); var q = hip + axis * -11f + up * 3f; pts.add(q)
+        val n = 12; val seg = 4.3f
+        val pts = ArrayList<V>(); var q = hip + axis * -9f + up * 4f; pts.add(q)
         for (i in 0 until n) {
             val t = i / (n - 1f)
             val el = v[Pose.TAIL_EL] + v[Pose.TAIL_CURL] * t + sin(tailPhase - t * 3f) * v[Pose.TAIL_WAVE] * t * .7f
@@ -161,16 +163,16 @@ class CatRig {
             q = V(q.x, q.y, max(4f + lift, q.z)); pts.add(q)
         }
         val tw = pts.map { w(it) }
-        fun tr(i: Int) = 5f - 1.5f * i / n
+        fun tr(i: Int) = 4.6f - 1.7f * i / n
         val tailCaps = (0 until n).map { Cap(tw[it], tw[it + 1], tr(it), tr(it + 1)) }
         parts.add(Part(tw[n / 2].y + (if (tw[n / 2].y > M.y) 6f else -6f), tailCaps) {
-            tailCaps.forEach { cap(it, 1.1f, inner) }
+            tailCaps.forEach { cap(it, .9f, inner) }
             tailCaps.forEachIndexed { i, c -> cap(c, 0f, if (i >= n - 3) cream else fur) }
             for (i in 1 until n - 3 step 2) {
                 val dx = sx(tw[i + 1]) - sx(tw[i - 1]); val dy = sy(tw[i + 1]) - sy(tw[i - 1]); val d = max(.01f, sqrt(dx * dx + dy * dy)); val h = tr(i) - 1.3f
-                val cx = sx(tw[i]); val cy = sy(tw[i]); pen.line(floatArrayOf(cx - dy / d * h, cy + dx / d * h, cx + dy / d * h, cy - dx / d * h), 2, 2.7f, stripe)
+                val cx = sx(tw[i]); val cy = sy(tw[i]); pen.line(floatArrayOf(cx - dy / d * h, cy + dx / d * h, cx + dy / d * h, cy - dx / d * h), 2, 2f, stripe)
             }
-            val root = w(hip + axis * -7f + up * 1f); if (facing(w(axis)) < .3f) cap(Cap(root, tw[0], 6.4f, 5.6f), 0f, fur)
+            val root = w(hip + axis * -7f + up * 1f); cap(Cap(root, tw[1], 6.2f, 4.5f), 0f, fur)
         })
 
         // head
@@ -178,35 +180,34 @@ class CatRig {
         var l = V(-sin(v[Pose.YAW]), cos(v[Pose.YAW]), 0f)
         l = rot(l, f, v[Pose.ROLL]); val u = f.cross(l)
         hf = w(f); hl = w(l); hu = w(u); hc = w(headC)
-        val R = 17.2f
+        val R = 13.6f
         val m = hc + hf * (R + 1f) - hu * 6f; mouthX = m.x; mouthY = m.y
-        val skull = listOf(Cap(hc + hl * 4.2f, hc - hl * 4.2f, R - .6f, R - .6f), Cap(hc + hl * 7f - hu * 5f, hc - hl * 7f - hu * 5f, 12.4f, 12.4f))
-        val snout = Cap(hc + hf * 11.2f - hu * 6.6f, hc + hf * 11.2f - hu * 7.4f, 8.4f, 8.2f)
+        val skull = listOf(Cap(hc + hl * 2.8f, hc - hl * 2.8f, R - .5f, R - .5f), Cap(hc + hl * 5f - hu * 3.6f, hc - hl * 5f - hu * 3.6f, 10f, 10f))
+        val snout = Cap(hc + hf * 9.4f - hu * 4.4f, hc + hf * 9f - hu * 5.4f, 6.6f, 6.2f)
         val ears = listOf(1f, -1f).map { s ->
             val flat = (v[Pose.EAR] + v[if (s > 0) Pose.EAR_L else Pose.EAR_R]).coerceIn(0f, 1.2f)
-            val base = hc + hu * (11.5f - flat * 1.5f) + hl * (10.2f * s)
+            val base = hc + hu * (8.6f - flat * 1.5f) + hl * (8.2f * s)
             val dir = (hu * (1f - flat * .85f) + hl * (s * (.28f + flat * .9f)) - hf * (flat * .45f)).norm()
-            Triple(Cap(base, base + dir * 17f, 7.4f, 1.3f), dir, s)
+            Triple(Cap(base, base + dir * 14.2f, 6.2f, .9f), dir, s)
         }
         parts.add(Part(hc.y + 11f, skull + snout + ears.map { it.first }) {
             for ((c, dir, s) in ears) {
-                cap(c, 1.1f, inner); cap(c, 0f, fur)
+                cap(c, .9f, inner); cap(c, 0f, fur)
                 if (facing(hf) > -.05f) {
-                    val o = c.a + hf * 4.5f; val lat = (hl - dir * hl.dot(dir)).norm()
-                    tri(o + lat * 4.6f - dir * 1f, o - lat * 4.6f - dir * 1f, c.a + dir * 13.2f + hf * 1.5f, pink)
+                    val o = c.a + hf * 3.8f; val lat = (hl - dir * hl.dot(dir)).norm()
+                    tri(o + lat * 3.6f + dir * 1f, o - lat * 3.6f + dir * 1f, c.a + dir * 11f + hf * 1.5f, pink)
                 }
-                if (s < 0) Unit
             }
-            skull.forEach { cap(it, 1.1f, inner) }
-            for ((c, _, _) in ears) cap(Cap(c.a - hu * 2f, c.a - hu * 3f, 7f, 7f), 0f, fur)
+            skull.forEach { cap(it, .9f, inner) }
+            for ((c, _, _) in ears) cap(Cap(c.a - hu * 2f, c.a - hu * 3f, 5.9f, 5.9f), 0f, fur)
             skull.forEach { cap(it, 0f, fur) }
-            if (facing(hf) > -.2f) { cap(snout, 1.1f, inner); cap(snout, 0f, cream) }
+            if (facing(hf) > -.2f) { cap(snout, .7f, inner); cap(snout, 0f, cream) }
             skull.forEach { cap(it, -1.4f, fur) }
             face(v)
         })
 
         // one outline around the whole silhouette, then parts from far to near
-        parts.forEach { pt -> pt.caps.forEach { cap(it, 2.3f, outline) } }
+        parts.forEach { pt -> pt.caps.forEach { cap(it, 1.7f, outline) } }
         parts.sortedBy { it.depth }.forEach { it.draw() }
     }
 
@@ -233,13 +234,13 @@ class CatRig {
         val all = (top + bot.reversed()).toFloatArray(); pen.poly(all, all.size / 2, color)
     }
 
-    private val hr = 17.6f
+    private val hr = 13.9f
     private fun on(lon: Float, lat: Float): V {
         val nx = cos(lat) * cos(lon); val ny = cos(lat) * sin(lon); val nz = sin(lat)
         var n = hf * nx + hl * ny + hu * nz; val fc = facing(n)
         if (fc < 0f) { val view = V(0f, ce, se); n = (n - view * fc).norm() }        // slide to the visible rim
-        val wide = hl * (n.dot(hl) * 4.0f)
-        val b = 3f * exp(-((lon / .40f) * (lon / .40f) + ((lat + .40f) / .30f) * ((lat + .40f) / .30f)))
+        val wide = hl * (n.dot(hl) * 2.7f)
+        val b = 2.4f * exp(-((lon / .40f) * (lon / .40f) + ((lat + .40f) / .30f) * ((lat + .40f) / .30f)))
         return hc + n * (hr + b) + wide
     }
     private fun seen(lon: Float, lat: Float) = facing(hf * (cos(lat) * cos(lon)) + hl * (cos(lat) * sin(lon)) + hu * sin(lat))
@@ -258,49 +259,41 @@ class CatRig {
         if (out.size >= 4) pen.line(out.toFloatArray(), out.size / 2, width, color)
     }
 
+    /** An eye with a real upper lid: the lid lowers over it, the shape under it stays the same. */
+    private fun eye(lon: Float, lat: Float, rx: Float, ry: Float, lid: Float, color: Int) {
+        if (seen(lon, lat) < -.1f) return
+        val n = 26; val p = FloatArray(n * 2); val tilt = if (lon > 0) .05f else -.05f
+        for (i in 0 until n) { val a = 2 * PI.toFloat() * i / n; val ex = cos(a) * rx; val ey = min(sin(a) * ry, lid - .3f * ry * cos(a) * cos(a) * (1 - lid / ry).coerceIn(0f, 1f)); val q = on(lon + ex, lat + ey + ex * tilt); p[i * 2] = sx(q); p[i * 2 + 1] = sy(q) }
+        pen.poly(p, n, color)
+    }
+
     private fun face(v: FloatArray) {
-        // markings
-        disc(0f, .98f, .085f, .30f, stripe); disc(.30f, .92f, .075f, .24f, stripe, -.15f); disc(-.30f, .92f, .075f, .24f, stripe, .15f)
-        for (s in floatArrayOf(1f, -1f)) { disc(1.42f * s, .02f, .24f, .06f, stripe, .12f * s); disc(1.44f * s, -.24f, .24f, .06f, stripe) }
-        for (i in 0..2) disc(PI.toFloat(), .75f - i * .42f, .42f - i * .05f, .075f, stripe)
-        // muzzle
-        disc(0f, .02f, .15f, .30f, cream)
-        disc(.27f, -.40f, .40f, .30f, cream); disc(-.27f, -.40f, .40f, .30f, cream); disc(0f, -.60f, .42f, .26f, cream)
-        for (s in floatArrayOf(1f, -1f)) disc(.86f * s, -.26f, .16f, .11f, 0xFFF7937F.toInt())
+        disc(0f, .98f, .06f, .26f, stripe); disc(.27f, .93f, .055f, .2f, stripe, -.15f); disc(-.27f, .93f, .055f, .2f, stripe, .15f)
+        for (s in floatArrayOf(1f, -1f)) { disc(1.5f * s, .0f, .22f, .045f, stripe, .14f * s); disc(1.5f * s, -.26f, .2f, .045f, stripe) }
+        for (i in 0..2) disc(PI.toFloat(), .7f - i * .42f, .36f - i * .05f, .06f, stripe)
+        disc(0f, -.05f, .11f, .2f, cream)
+        disc(.22f, -.40f, .30f, .23f, cream); disc(-.22f, -.40f, .30f, .23f, cream); disc(0f, -.60f, .34f, .2f, cream)
 
-        // eyes
-        val open = v[Pose.EYE].coerceIn(0f, 1.15f); val happy = v[Pose.HAPPY]
+        val line = 0xFF55302A.toInt(); val open = min(v[Pose.EYE] * (1 - v[Pose.HAPPY].coerceIn(0f, 1f)), 1f).coerceAtLeast(0f)
         for (s in floatArrayOf(1f, -1f)) {
-            val lon = .50f * s; val lat = .07f
-            if (happy > .5f || open < .16f) {
-                val dir = if (happy > .5f) 1f else -1f; val pts = FloatArray(14)
-                for (i in 0..6) { val t = i / 3f - 1f; pts[i * 2] = lon + t * .20f; pts[i * 2 + 1] = lat - .02f + dir * (.10f * (1 - t * t)) - (if (dir < 0) -.04f else .04f) }
-                stroke(pts, 1.9f, 0xFF3A1C16.toInt()); continue
-            }
-            val ry = .285f * open
-            disc(lon, lat, .245f, ry + .02f, 0xFF2E1914.toInt())
-            disc(lon, lat - .01f, .205f, ry * .88f, 0xFF4E9A45.toInt())
-            disc(lon, lat - .09f * open, .17f, ry * .56f, 0xFF9AD66A.toInt())
-            val px = lon + v[Pose.LOOK_X] * .07f; val py = lat + v[Pose.LOOK_Y] * .07f * open
-            disc(px, py, .125f, ry * .74f, 0xFF1D1414.toInt())
-            if (seen(lon, lat) > .38f && open > .4f) {
-                val q = on(px, py + .10f * open); pen.circle(sx(q) - 1.1f, sy(q), 1.75f, -1)
-                val q2 = on(px, py - .09f * open); pen.circle(sx(q2) + 1.3f, sy(q2), .8f, -1)
-            }
+            val lon = .50f * s; val lat = .08f; val ry = .235f
+            if (open < .14f) { val pts = FloatArray(14); for (i in 0..6) { val k = i / 3f - 1f; pts[i * 2] = lon + k * .19f; pts[i * 2 + 1] = lat - .05f - .045f * (1 - k * k) + k * s * .03f }; stroke(pts, 1.25f, line); continue }
+            val lid = -ry + 2 * ry * open
+            eye(lon, lat, .24f, ry + .03f, lid + .03f, line)
+            eye(lon, lat, .205f, ry, lid, 0xFFB9BE5C.toInt())
+            val px = lon + v[Pose.LOOK_X] * .05f; val wide = .09f + .055f * v[Pose.PUPIL].coerceIn(0f, 1f)
+            eye(px, lat + v[Pose.LOOK_Y] * .03f, wide, ry * .86f, lid, 0xFF251A18.toInt())
+            if (seen(lon, lat) > .35f && open > .6f) { val q = on(px - .05f, lat + .09f); pen.circle(sx(q), sy(q), .85f, 0xE6FFFFFF.toInt()) }
         }
 
-        // nose and mouth
-        val mo = v[Pose.MOUTH]; val tg = v[Pose.TONGUE]; val dark = 0xFF7A3327.toInt()
-        if (mo > .08f) {
-            disc(0f, -.46f - mo * .13f, .11f + mo * .11f, .05f + mo * .20f, dark)
-            disc(0f, -.52f - mo * .22f, .08f + mo * .07f, .02f + mo * .10f, 0xFFF0757F.toInt())
-        }
-        if (tg > .08f) disc(0f, -.50f - tg * .13f, .095f, .05f + tg * .15f, 0xFFF0757F.toInt())
-        stroke(floatArrayOf(-.24f, -.40f, -.17f, -.47f, -.07f, -.47f, 0f, -.36f, .07f, -.47f, .17f, -.47f, .24f, -.40f), 1.25f, dark)
-        disc(0f, -.24f, .115f, .075f, 0xFFE86F78.toInt()); disc(0f, -.29f, .055f, .06f, 0xFFE86F78.toInt())
+        val mo = v[Pose.MOUTH]; val tg = v[Pose.TONGUE]; val dark = 0xFF8A4A3C.toInt()
+        if (mo > .06f) { disc(0f, -.50f - mo * .12f, .08f + mo * .10f, .03f + mo * .2f, 0xFF7A3A33.toInt()); if (mo > .4f) disc(0f, -.56f - mo * .2f, .06f + mo * .06f, .02f + mo * .08f, 0xFFD97F7C.toInt()) }
+        if (tg > .08f) disc(0f, -.54f - tg * .1f, .075f, .04f + tg * .12f, 0xFFD97F7C.toInt())
+        stroke(floatArrayOf(0f, -.33f, 0f, -.45f), .9f, dark); stroke(floatArrayOf(-.17f, -.50f, -.08f, -.51f, 0f, -.45f, .08f, -.51f, .17f, -.50f), .9f, dark)
+        disc(0f, -.26f, .085f, .045f, 0xFFC9766A.toInt()); disc(0f, -.29f, .045f, .045f, 0xFFC9766A.toInt())
         for (s in floatArrayOf(1f, -1f)) for (i in 0..1) {
-            val lon = .98f * s; val lat = -.30f - i * .17f; if (seen(lon, lat) < -.25f) continue
-            val a = on(lon, lat); val b = a + hl * (11f * s) + hu * (1.5f - i * 4f); seg(a, b, .95f, outline)
+            val lon = .62f * s; val lat = -.40f - i * .12f; if (seen(lon, lat) < 0f) continue
+            val a = on(lon, lat); val b = a + hl * (11.5f * s) + hu * (.8f - i * 3f) - hf * 2f; seg(a, b, .55f, 0x8855302A.toInt())
         }
     }
 }

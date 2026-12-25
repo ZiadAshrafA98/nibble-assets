@@ -19,8 +19,9 @@ object WidgetClips {
 
     class Clip(val name: String, val res: Float, val parts: Int = CAT) { val shots = ArrayList<BufferedImage>(); val seq = ArrayList<Pair<String, Int>>() }
 
-    private fun world(seed: Int = 5): CatWorld { val w = CatWorld(seed); w.whims = false; w.pushRight = true
-        w.bowlX = -92f; w.bowlY = 46f; w.milkX = 92f; w.milkY = 46f; w.yarnX = 46f; w.yarnY = 68f; w.minX = -112f; w.maxX = 112f; w.minY = -20f; w.maxY = 60f; w.food = .15f; w.milk = .15f
+    private var homeX = 46f; private var homeY = 68f
+    private fun world(seed: Int = 5): CatWorld { val w = CatWorld(seed); w.whims = false; w.blinkSoon()
+        w.bowlX = -92f; w.bowlY = 46f; w.milkX = 92f; w.milkY = 46f; w.yarnX = homeX; w.yarnY = homeY; w.minX = -112f; w.maxX = 112f; w.minY = -20f; w.maxY = 60f; w.food = .15f; w.milk = .15f
         w.place(0f, 0f, .95f); w.start(Act.SIT); w.snap(); return w }
 
     private fun shot(c: Clip, w: CatWorld, to: Snap?, k: Float) {
@@ -40,16 +41,25 @@ object WidgetClips {
         for (i in from until c.shots.size) c.seq.add(c.name to i)
     }
 
+    /** Frames, distance from the ball's start to its end, paw strikes. */
+    private fun game(seed: Int): Triple<Int, Double, Int> { val w = world(seed); w.brief = true; w.onDone = { if (it == Act.PLAY) w.walkTo(0f, 0f) }; w.play(); var n = 0
+        while (n < 100 && !(w.act == Act.SIT && n > 10)) { repeat(4) { w.step(1f / FPS / 4) }; n++ }
+        return Triple(n, Math.hypot((w.yarnX - homeX).toDouble(), (w.yarnY - homeY).toDouble()), w.hits) }
+
     @JvmStatic fun main(a: Array<String>) {
         val res = File(a[0]); val kt = File(a[1]); val only = a.drop(2).toSet(); val png = File(res, "drawable-nodpi"); val xml = File(res, "drawable")
+        // find a game that ends with the ball where it began, so nothing slides back between clips
+        var best = Triple(0, 0, 1e9); var bx = 46f; var by = 68f
+        for (hx in 36..60 step 3) for (hy in 56..72 step 4) { homeX = hx.toFloat(); homeY = hy.toFloat(); for (seed in 1..150) { val (n, d, h) = game(seed); if (n in 48..86 && h >= 2 && d < best.third) { best = Triple(seed, n, d); bx = homeX; by = homeY } } }
+        homeX = bx; homeY = by; val pick = best; println("play seed ${pick.first}: ${pick.second} frames, home $bx,$by, ball stops ${"%.1f".format(pick.third)} away")
         val home = Snap(world()); val clips = ArrayList<Clip>()
         val bed = world().let { it.start(Act.SLEEP); it.place(0f, 0f, .55f); it.snap(); Snap(it) }
         fun clip(n: String, s: Float, parts: Int = CAT, f: (Clip) -> Unit) { val c = Clip(n, s, parts); f(c); clips.add(c) }
         fun rest(c: Clip, times: Int) { repeat(times) { for (i in 0 until 20) c.seq.add("rest" to i) } }
 
         clip("rest", 2.0f) { film(it, world(), 20f / FPS, home, 9) }
-        clip("idle", 2.0f) { c -> rest(c, 1); val w = world(11); film(c, w, 3f, home) { t -> if (t < .1f) w.lookAt(-150f, 30f, 1.1f) else if (t in 1.15f..1.2f) w.lookAt(150f, 30f, 1f) }; rest(c, 1) }
-        clip("groom", 2.0f) { c -> val w = world(3); w.start(Act.GROOM); film(c, w, 4.3f, home); rest(c, 4) }
+        clip("idle", 2.0f) { c -> rest(c, 1); val w = world(11); film(c, w, 3f, home) { t -> if (t < .1f) w.lookAt(-60f, 90f, 1.1f) else if (t in 1.15f..1.2f) w.lookAt(120f, 40f, 1f) }; rest(c, 1) }
+        clip("loaf", 2.0f) { c -> val w = world(3); w.start(Act.LOAF); var cut = false; film(c, w, 4.6f, home) { if (w.t > 3f && !cut) { cut = true; w.seek(7.9f) } }; rest(c, 3) }
         clip("yawn", 2.0f) { c -> val w = world(3); w.start(Act.YAWN); film(c, w, 2.3f, home); rest(c, 3) }
         clip("sad", 2.0f) { c -> val w = world(9); w.gloom = 1f; w.snap(); val s = Snap(w); film(c, w, 3f, s) }
         clip("love", 2.0f) { c -> val w = world(4); w.pet(); film(c, w, 3.9f, home) }
@@ -57,10 +67,10 @@ object WidgetClips {
         clip("liedown", 2.0f) { c -> val w = world(4); w.sleep(); film(c, w, 1.8f, bed) }
         clip("sleep", 2.0f) { c -> val w = world(4); w.start(Act.SLEEP); w.place(0f, 0f, .55f); w.snap(); repeat(200) { w.step(.02f) }; val s = Snap(w); film(c, w, (2 * PI / 1.5).toFloat(), s, 6) }
         clip("eat", 1.6f, CAT or CatWorld.BOWL) { c -> val w = world(4); w.feed(); var cut = false; w.onDone = { if (it == Act.EAT) w.walkTo(0f, 0f) }
-            film(c, w, 5.5f, home) { if (w.act == Act.EAT && w.t > 1.95f && !cut) { cut = true; w.food = .5f; w.seek(3.3f) } } }
+            film(c, w, 5.5f, home) { if (w.act == Act.EAT && w.t > 2.1f && !cut) { cut = true; w.food = .45f; w.seek(3.9f) } } }
         clip("drink", 1.6f, CAT or CatWorld.MILK) { c -> val w = world(4); w.drink(); var cut = false; w.onDone = { if (it == Act.DRINK) w.walkTo(0f, 0f) }
-            film(c, w, 5.5f, home) { if (w.act == Act.DRINK && w.t > 1.9f && !cut) { cut = true; w.milk = .5f; w.seek(3.9f - 1.1f) } } }
-        clip("play", 1.6f, CAT or CatWorld.YARN) { c -> val w = world(4); w.play(); w.onDone = { if (it == Act.PLAY) w.walkTo(0f, 0f) }; film(c, w, 6.6f, home, 12) }
+            film(c, w, 5.5f, home) { if (w.act == Act.DRINK && w.t > 2.1f && !cut) { cut = true; w.milk = .45f; w.seek(3.9f) } } }
+        clip("play", 1.6f, CAT or CatWorld.YARN) { c -> val w = world(pick.first); w.brief = true; w.onDone = { if (it == Act.PLAY) w.walkTo(0f, 0f) }; w.play(); film(c, w, (pick.second + 6f) / FPS, home, 11) }
 
         File(a[0]).mkdirs(); png.mkdirs(); xml.mkdirs()
         val k = StringBuilder("package com.nibble.pet\n\n// Generated by tools/WidgetClips.kt. Do not edit.\nclass Clip(val order: () -> IntArray)\n\nobject Clips {\n    const val FRAME_MS = ${1000 / FPS}\n")

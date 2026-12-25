@@ -10,8 +10,8 @@ android {
         applicationId = "com.nibble.pet"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "2.0"
+        versionCode = 10
+        versionName = "2.1"
     }
     // One fixed debug key, so each new build installs over the last one.
     signingConfigs {
